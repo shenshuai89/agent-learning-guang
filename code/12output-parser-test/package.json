@@ -1,0 +1,24 @@
+{
+  "name": "12output-test",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "description": "",
+  "dependencies": {
+    "@langchain/community": "^1.1.29",
+    "@langchain/core": "^1.5.1",
+    "@langchain/openai": "^1.8.5",
+    "@zilliz/milvus2-sdk-node": "^3.0.11",
+    "chalk": "^6.0.1",
+    "dotenv": "^18.0.10",
+    "js-tiktoken": "^1.0.21",
+    "langchain": "^1.6.8",
+    "zod": "^4.6.7"
+  }
+}
