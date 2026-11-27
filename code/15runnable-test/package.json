@@ -12,7 +12,10 @@
   "description": "",
   "dependencies": {
     "@langchain/core": "^1.5.1",
+    "@langchain/mcp-adapters": "^2.0.3",
     "@langchain/openai": "^1.8.5",
+    "@zilliz/milvus2-sdk-node": "^3.0.11",
+    "chalk": "^6.0.1",
     "dotenv": "^18.0.10",
     "zod": "^4.6.7"
   }
