@@ -8,6 +8,9 @@
 ## 视频链接地址
 https://github.com/Fan-zexu/agent-learning-videos
 
+## 代码地址
+https://github.com/xumingyu2018/ai-agent-course-code
+
 
 ## 目录（学习顺序）
 
