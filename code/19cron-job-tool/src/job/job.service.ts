@@ -9,6 +9,7 @@ import { SchedulerRegistry } from '@nestjs/schedule';
 import { CronJob } from 'cron';
 import { EntityManager } from 'typeorm';
 import { Job } from './entities/job.entity';
+import { JobAgentService } from 'src/ai/job-agent.service';
 
 @Injectable()
 export class JobService implements OnApplicationBootstrap {
@@ -19,6 +20,9 @@ export class JobService implements OnApplicationBootstrap {
 
   @Inject(SchedulerRegistry)
   private readonly schedulerRegistry: SchedulerRegistry;
+
+  @Inject(JobAgentService)
+  private readonly jobAgentService: JobAgentService;
 
   async onApplicationBootstrap() {
     const enabledJobs = await this.entityManager.find(Job, {
@@ -147,6 +151,14 @@ export class JobService implements OnApplicationBootstrap {
       const ref = setInterval(async () => {
         this.logger.log(`run job ${job.id}, ${job.instruction}`);
         await this.entityManager.update(Job, job.id, { lastRun: new Date() });
+
+        // 真正执行任务：把 instruction 交给 agent 跑（由它调用邮件/搜索等工具完成动作）
+        try {
+          const result = await this.jobAgentService.runJob(job.instruction);
+          this.logger.log(`job ${job.id} result: ${result}`);
+        } catch (e) {
+          this.logger.error(`job ${job.id} 执行失败: ${(e as Error).message}`);
+        }
       }, job.everyMs);
 
       this.schedulerRegistry.addInterval(job.id, ref);
@@ -168,6 +180,15 @@ export class JobService implements OnApplicationBootstrap {
           lastRun: new Date(),
           isEnabled: false, // at 类型只执行一次：执行完自动停用
         });
+
+        // 真正执行任务：把 instruction 交给 agent 跑（由它调用邮件/搜索等工具完成动作）
+        try {
+          const result = await this.jobAgentService.runJob(job.instruction);
+          this.logger.log(`job ${job.id} result: ${result}`);
+        } catch (e) {
+          this.logger.error(`job ${job.id} 执行失败: ${(e as Error).message}`);
+        }
+
         try {
           this.schedulerRegistry.deleteTimeout(job.id);
         } catch {
@@ -212,6 +233,14 @@ export class JobService implements OnApplicationBootstrap {
     return new CronJob(cronExpr, async () => {
       this.logger.log(`run job ${job.id}, ${job.instruction}`);
       await this.entityManager.update(Job, job.id, { lastRun: new Date() });
+
+      // 真正执行任务：把 instruction 交给 agent 跑（由它调用邮件/搜索等工具完成动作）
+      try {
+        const result = await this.jobAgentService.runJob(job.instruction);
+        this.logger.log(`job ${job.id} result: ${result}`);
+      } catch (e) {
+        this.logger.error(`job ${job.id} 执行失败: ${(e as Error).message}`);
+      }
     });
   }
 }

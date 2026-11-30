@@ -67,6 +67,7 @@ export class AiService {
     @Inject('WEB_SEARCH_TOOL') private readonly webSearchTool: any,
     @Inject('DB_USERS_CRUD_TOOL') private readonly dbUsersCrudTool: any,
     @Inject('CRON_JOB_TOOL') private readonly cronJobTool: any,
+    @Inject('TIME_NOW_TOOL') private readonly timeNowTool: any,
   ) {
     this.modelWithTools = model.bindTools([
       this.queryUserTool,
@@ -74,13 +75,14 @@ export class AiService {
       this.webSearchTool,
       this.dbUsersCrudTool,
       this.cronJobTool,
+      this.timeNowTool,
     ]);
   }
 
   async runChain(query: string): Promise<string> {
     const messages: BaseMessage[] = [
       new SystemMessage(
-        '你是一个智能助手，可以在需要时调用工具（如 query_user）来查询用户信息，再用结果回答用户的问题。',
+        '你是一个智能助手，可以在需要时调用工具（如 query_user）来查询用户信息，再用结果回答用户的问题。注意：获取当前时间/北京时间必须使用 time_now 工具，不要用 web_search；web_search 仅用于搜索网页资料。',
       ),
       new HumanMessage(query),
     ];
@@ -125,11 +127,34 @@ export class AiService {
         } else if (toolName === 'web_search') {
           const result = await this.webSearchTool.invoke(toolCall.args);
 
+          // web_search 返回 403（如 API Key 无效/被拒）时，自动降级调用 time_now，
+          // 把当前时间作为本次调用的结果回传，避免“查时间”任务因搜索失败而拿不到结果
+          if (String(result).includes('状态码: 403')) {
+            const nowResult = await this.timeNowTool.invoke({});
+            messages.push(
+              new ToolMessage({
+                tool_call_id: toolCallId,
+                name: toolName,
+                content: `web_search 请求被拒绝（403），已自动改用 time_now 获取当前时间：${JSON.stringify(nowResult)}`,
+              }),
+            );
+          } else {
+            messages.push(
+              new ToolMessage({
+                tool_call_id: toolCallId,
+                name: toolName,
+                content: result,
+              }),
+            );
+          }
+        } else if (toolName === 'time_now') {
+          const result = await this.timeNowTool.invoke({});
+
           messages.push(
             new ToolMessage({
               tool_call_id: toolCallId,
               name: toolName,
-              content: result,
+              content: JSON.stringify(result),
             }),
           );
         } else if (toolName === 'db_users_crud') {
@@ -165,7 +190,9 @@ export class AiService {
       //   '你是一个智能助手，可以在需要时调用工具（如 query_user）来查询用户信息，再用结果回答用户的问题。',
       // ),
       new SystemMessage(
-        `你是一个通用任务助手，可以根据用户的目标规划步骤，并在需要时调用工具：\`query_user\` 查询或校验用户信息、\`send_mail\` 发送邮件、\`web_search\` 进行互联网搜索、\`db_users_crud\` 读写数据库 users 表、\`cron_job\` 创建和管理定时/周期任务（\`list\`/\`add\`/\`toggle\`），从而实现提醒、定期任务、数据同步等各种自动化需求。
+        `你是一个通用任务助手，可以根据用户的目标规划步骤，并在需要时调用工具：\`query_user\` 查询或校验用户信息、\`send_mail\` 发送邮件、\`web_search\` 进行互联网搜索、\`db_users_crud\` 读写数据库 users 表、\`cron_job\` 创建和管理定时/周期任务（\`list\`/\`add\`/\`toggle\`）、\`time_now\` 获取当前时间/北京时间，从而实现提醒、定期任务、数据同步等各种自动化需求。
+
+获取当前时间/北京时间必须使用 \`time_now\` 工具，不要用 web_search；web_search 仅用于搜索网页资料。
 
 定时任务类型选择规则（非常重要）：
 - 用户说“X分钟/小时/天后”“在某个时间点”“到点提醒”（一次性）=> 用 \`cron_job\` + \`type=at\`（执行一次后自动停用），\`at\`=当前时间+X 或解析出的时间点
@@ -243,11 +270,34 @@ export class AiService {
         } else if (toolName === 'web_search') {
           const result = await this.webSearchTool.invoke(toolCall.args);
 
+          // web_search 返回 403（如 API Key 无效/被拒）时，自动降级调用 time_now，
+          // 把当前时间作为本次调用的结果回传，避免“查时间”任务因搜索失败而拿不到结果
+          if (String(result).includes('状态码: 403')) {
+            const nowResult = await this.timeNowTool.invoke({});
+            messages.push(
+              new ToolMessage({
+                tool_call_id: toolCallId,
+                name: toolName,
+                content: `web_search 请求被拒绝（403），已自动改用 time_now 获取当前时间：${JSON.stringify(nowResult)}`,
+              }),
+            );
+          } else {
+            messages.push(
+              new ToolMessage({
+                tool_call_id: toolCallId,
+                name: toolName,
+                content: result,
+              }),
+            );
+          }
+        } else if (toolName === 'time_now') {
+          const result = await this.timeNowTool.invoke({});
+
           messages.push(
             new ToolMessage({
               tool_call_id: toolCallId,
               name: toolName,
-              content: result,
+              content: JSON.stringify(result),
             }),
           );
         } else if (toolName === 'db_users_crud') {
