@@ -9,7 +9,7 @@ const SECRET_ID = process.env.SECRET_ID;
 const SECRET_KEY = process.env.SECRET_KEY;
 const APP_ID = process.env.APP_ID;
 
-const VOICE_TYPE = 101015;
+const VOICE_TYPE = 101055;
 const OUTPUT_FILE = "output3.mp3";
 const TEXT_INTERVAL_MS = 3000;
 const TEXTS = [
@@ -20,7 +20,7 @@ const TEXTS = [
     "我长长松了口气。",
 ];
 
-const sleep = (ms) => newPromise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function buildWsUrl() {
     const now = Math.floor(Date.now() / 1000);
@@ -42,7 +42,8 @@ function buildWsUrl() {
 
     const sortedKeys = Object.keys(params).sort();
     const signStr = sortedKeys.map((k) => `${k}=${params[k]}`).join("&");
-    const rawStr = `GET tts.cloud.tencent.com/stream_wsv2?${signStr}`;
+    // 签名原文 = "GET" + 域名路径 + "?" + 排序参数串，GET 与域名之间【没有空格】
+    const rawStr = `GETtts.cloud.tencent.com/stream_wsv2?${signStr}`;
     const signature = crypto
         .createHmac("sha1", SECRET_KEY)
         .update(rawStr)
@@ -64,13 +65,13 @@ async function sendTexts(ws, sessionId) {
         console.log(`[文本] 已发送: ${TEXTS[i]}`);
         if (i < TEXTS.length - 1) await sleep(TEXT_INTERVAL_MS);
     }
-    ws.send(JSON.stringify({ session_id: sessionId, action: "ACTION_COMPLETE" }));
+    ws.send(JSON.stringify({ session_id: sessionId, message_id: "msg_complete", action: "ACTION_COMPLETE", data: "" }));
     console.log("[文本] 已发送 ACTION_COMPLETE");
 }
 
 function streamTTS() {
     if (!SECRET_ID || !SECRET_KEY || !APP_ID) {
-        thrownewError("请先在 .env 配置 SECRET_ID、SECRET_KEY、APP_ID");
+        throw new Error("请先在 .env 配置 SECRET_ID、SECRET_KEY、APP_ID");
     }
 
     const { url, sessionId } = buildWsUrl();
