@@ -80,6 +80,14 @@ mysql 是表和行，在 es 里就是索引和文档
 es 没有 sql，都是一些 http 的接口
 我们试一下索引的创建和文档的增删改查：
 
+在地址栏输入地址：http://127.0.0.1:5601
+可以看到 es 的控制台
+![进入es](./images/elasticSearch1.png)
+
+然后在顶部搜索框中点击，Dev tool
+可以看到
+![调试界面](./images/elasticSearch2.png)
+
 ```javascript
 # Elasticsearch 基础操作
 
@@ -186,7 +194,7 @@ GET /article/_search
 # 8. 分页 + 排序
 GET /article/_search
 {
-"from ": 0,
+"from": 0,
 "size": 10,
 "sort": [
     {"viewCount": "desc"}
