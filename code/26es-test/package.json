@@ -8,5 +8,15 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": ""
+  "description": "",
+  "dependencies": {
+    "@elastic/elasticsearch": "^8.19.2",
+    "@langchain/community": "^1.1.29",
+    "@langchain/core": "^1.5.2",
+    "@langchain/langgraph": "^1.7.7",
+    "@langchain/openai": "^1.8.6",
+    "@zilliz/milvus2-sdk-node": "^3.0.11",
+    "dotenv": "^18.0.10",
+    "zod": "^4.6.7"
+  }
 }

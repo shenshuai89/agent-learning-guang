@@ -22,12 +22,13 @@
 import { Client } from '@elastic/elasticsearch';
 
 const client = new Client({
-node: 'http://localhost:9200'
+  node: 'http://localhost:9200'
+  
 });
 
 const INDEX_NAME = 'travel_journal';
 
-asyncfunction createIndex() {
+async function createIndex() {
 const exists = await client.indices.exists({ index: INDEX_NAME });
 if (exists) {
     console.log(`ℹ️ 索引已存在: ${INDEX_NAME}`);
@@ -52,8 +53,8 @@ await client.indices.create({
 console.log(`✅ 索引创建成功: ${INDEX_NAME}`);
 }
 
-asyncfunction seedData() {
-const now = newDate().toISOString();
+async function seedData() {
+const now = new Date().toISOString();
 const docs = [
     {
       note_title: '杭州西湖半日游',
@@ -89,13 +90,13 @@ await client.bulk({ refresh: true, operations });
 console.log(`✅ 初始化数据完成，共 ${docs.length} 条`);
 }
 
-asyncfunction run() {
-await createIndex();
-await seedData();
+async function run() {
+  await createIndex();
+  await seedData();
 }
 
 run().catch((err) => {
-console.error('❌ 创建阶段失败:', err);
+  console.error('❌ 创建阶段失败:', err);
   process.exit(1);
 });
 ```
@@ -104,7 +105,7 @@ console.error('❌ 创建阶段失败:', err);
 安装依赖：
 
 ```javascript
-pnpm install @elastic/elasticsearch
+pnpm install @elastic/elasticsearch@8
 ```
 
 创建好索引后，再来做一下增删改查：
@@ -114,13 +115,14 @@ src/operate.mjs
 import { Client } from '@elastic/elasticsearch';
 
 const client = new Client({
-node: 'http://localhost:9200'
+  node: 'http://localhost:9200'
+  
 });
 
 const INDEX_NAME = 'travel_journal';
 
-asyncfunction createDocument() {
-const now = newDate().toISOString();
+async function createDocument() {
+const now = new Date().toISOString();
 const res = await client.index({
     index: INDEX_NAME,
     document: {
@@ -139,7 +141,7 @@ console.log('✅ 新增成功，ID =', res._id);
 return res._id;
 }
 
-asyncfunction getDocument(docId) {
+async function getDocument(docId) {
 const res = await client.get({
     index: INDEX_NAME,
     id: docId
@@ -147,7 +149,7 @@ const res = await client.get({
 console.log('📖 查询结果:', res._source);
 }
 
-asyncfunction updateDocument(docId) {
+async function updateDocument(docId) {
 await client.update({
     index: INDEX_NAME,
     id: docId,
@@ -161,7 +163,7 @@ await client.update({
 console.log('🔄 更新成功');
 }
 
-asyncfunction searchDocuments() {
+async function searchDocuments() {
 const res = await client.search({
     index: INDEX_NAME,
     query: {
@@ -178,10 +180,10 @@ const rows = res.hits.hits.map((item) => ({
     id: item._id,
     ...item._source
   }));
-console.log('🔍 搜索结果:', rows);
+  console.log('🔍 搜索结果:', rows);
 }
 
-asyncfunction deleteDocument(docId) {
+async function deleteDocument(docId) {
 await client.delete({
     index: INDEX_NAME,
     id: docId,
@@ -190,16 +192,16 @@ await client.delete({
 console.log('🗑️ 删除成功');
 }
 
-asyncfunction run() {
-const docId = await createDocument();
-await getDocument(docId);
-await updateDocument(docId);
-await searchDocuments();
-await deleteDocument(docId);
+async function run() {
+  const docId = await createDocument();
+  await getDocument(docId);
+  await updateDocument(docId);
+  await searchDocuments();
+  await deleteDocument(docId);
 }
 
 run().catch((err) => {
-console.error('❌ 操作阶段失败:', err);
+  console.error('❌ 操作阶段失败:', err);
   process.exit(1);
 });
 ```
@@ -258,9 +260,9 @@ RERANK_MODEL=qwen3-rerank
 import "dotenv/config";
 import { BaseDocumentCompressor } from "@langchain/core/retrievers/document_compressors";
 
-exportclass DashScopeRerank extends BaseDocumentCompressor {
+export class DashScopeRerank extends BaseDocumentCompressor {
 
-constructor({ apiKey, model = "qwen3-rerank", topN = 3, baseUrl } = {}) {
+  constructor({ apiKey, model = "qwen3-rerank", topN = 3, baseUrl } = {}) {
     super();
     this.apiKey = apiKey;
     this.model = model;
@@ -290,14 +292,14 @@ async compressDocuments(documents, query, _callbacks) {
 
     const json = await res.json();
     if (!res.ok) {
-      thrownewError(
+      throw new Error(
         `DashScope rerank ${res.status}: ${JSON.stringify(json)}`,
       );
     }
 
     const results = json?.output?.results;
     if (!Array.isArray(results)) {
-      thrownewError(`unexpected rerank response: ${JSON.stringify(json)}`);
+      throw new Error(`unexpected rerank response: ${JSON.stringify(json)}`);
     }
 
     return results.map((item) => documents[item.index]);
@@ -315,7 +317,7 @@ import "dotenv/config";
 import { Document } from "@langchain/core/documents";
 import { DashScopeRerank } from "./dashscope-rerank.mjs";
 
-asyncfunction main() {
+async function main() {
     const apiKey = process.env.OPENAI_API_KEY;
 
     const compressor = new DashScopeRerank({ apiKey, topN: 3 });
@@ -570,9 +572,9 @@ const ROWS = [
 ];
 
 const embeddings = new OpenAIEmbeddings({
-apiKey: process.env.OPENAI_API_KEY,
-model: process.env.EMBEDDINGS_MODEL_NAME ?? 'text-embedding-v3',
-configuration: {
+  apiKey: process.env.OPENAI_API_KEY,
+  model: process.env.EMBEDDINGS_MODEL_NAME ?? 'text-embedding-v3',
+  configuration: {
     baseURL:
       process.env.OPENAI_BASE_URL ??
       'https://dashscope.aliyuncs.com/compatible-mode/v1',
@@ -580,13 +582,13 @@ configuration: {
 });
 
 const milvusClient = new MilvusClient({
-address: MILVUS_ADDRESS,
+  address: MILVUS_ADDRESS,
 });
 
 /**
  * 重建 ES 索引并 bulk 写入
  */
-asyncfunction seedElasticsearch(indexName, rows) {
+async function seedElasticsearch(indexName, rows) {
 try {
     console.log('\n[Elasticsearch]');
     const client = new Client({ node: ES_NODE });
@@ -623,7 +625,7 @@ try {
     });
     console.log('✓ 索引创建成功');
 
-    const now = newDate().toISOString();
+    const now = new Date().toISOString();
     console.log(`写入 ${rows.length} 条文档...`);
     await client.bulk({
       refresh: true,
@@ -645,7 +647,7 @@ try {
 /**
  * 若集合已存在则删掉；创建集合、索引，加载后再插入向量数据
  */
-asyncfunction seedMilvus(collectionName, rows, emb) {
+async function seedMilvus(collectionName, rows, emb) {
 try {
     console.log('\n[Milvus]');
 
@@ -752,7 +754,7 @@ try {
 /**
  * 主入口
  */
-asyncfunction main() {
+async function main() {
 try {
     console.log('\n连接 Milvus...');
     await milvusClient.connectPromise;
@@ -787,8 +789,8 @@ main();
 import { ChatPromptTemplate } from "@langchain/core/prompts";
 import * as z from "zod";
 
-exportconst QueryAugmentationSchema = z.object({
-queries: z
+export const QueryAugmentationSchema = z.object({
+  queries: z
     .array(z.string())
     .length(3)
     .describe(
@@ -815,10 +817,10 @@ return out.slice(0, 3);
 }
 
 
-exportasyncfunction augmentQuery(chatModel, query) {
-const structured = chatModel.withStructuredOutput(QueryAugmentationSchema);
-const chain = AUGMENT_PROMPT.pipe(structured);
-try {
+export async function augmentQuery(chatModel, query) {
+  const structured = chatModel.withStructuredOutput(QueryAugmentationSchema);
+  const chain = AUGMENT_PROMPT.pipe(structured);
+  try {
     const raw = await chain.invoke({ query });
     return { queries: normalizeThreeQueries(query, raw.queries) };
   } catch {
@@ -827,8 +829,8 @@ try {
 }
 
 /** 原始问题在前，其后接 LLM 生成的问句；不做去重，顺序固定；每条各跑一次 ES、Milvus */
-exportfunction retrievalQueryStrings(original, augmentation) {
-return [original, ...(augmentation?.queries ?? [])]
+export function retrievalQueryStrings(original, augmentation) {
+  return [original, ...(augmentation?.queries ?? [])]
     .map((s) => (typeof s === "string" ? s.trim() : ""))
     .filter(Boolean);
 }
@@ -859,13 +861,13 @@ import {
 const INDEX = "life_notes";
 
 const HybridRetrievalState = Annotation.Root({
-query: Annotation(),
-queryAugmentation: Annotation(),
-esHits: Annotation(),
-milvusHits: Annotation(),
-merged: Annotation(),
-topDocuments: Annotation(),
-answer: Annotation(),
+  query: Annotation(),
+  queryAugmentation: Annotation(),
+  esHits: Annotation(),
+  milvusHits: Annotation(),
+  merged: Annotation(),
+  topDocuments: Annotation(),
+  answer: Annotation(),
 });
 
 function docFromEsHit(hit) {
@@ -881,17 +883,17 @@ returnnew Document({
 
 /** ES 与 Milvus 结果拼接后仅按 metadata.id 去重，保留首次出现（通常 ES 在前） */
 function merge(esDocs, milvusDocs) {
-const combined = [...(esDocs ?? []), ...(milvusDocs ?? [])].filter(
-    (d) => d?.pageContent,
-  );
-return dedupeDocsById(combined);
+  const combined = [...(esDocs ?? []), ...(milvusDocs ?? [])].filter(
+      (d) => d?.pageContent,
+    );
+  return dedupeDocsById(combined);
 }
 
 /** 去重键仅为 metadata.id（trim 后非空）；无 id 丢弃，不按正文去重；保留首次出现顺序 */
 function dedupeDocsById(docs) {
-const seen = newSet();
-const out = [];
-for (const d of docs ?? []) {
+  const seen = newSet();
+  const out = [];
+  for (const d of docs ?? []) {
     if (!d?.pageContent) continue;
     const id =
       d.metadata?.id != null ? String(d.metadata.id).trim() : "";
@@ -900,12 +902,12 @@ for (const d of docs ?? []) {
     seen.add(id);
     out.push(d);
   }
-return out;
+  return out;
 }
 
 function printDocs(label, docs) {
-console.log(`\n=== ${label} (${docs?.length ?? 0} 条) ===`);
-for (let i = 0; i < (docs ?? []).length; i++) {
+  console.log(`\n=== ${label} (${docs?.length ?? 0} 条) ===`);
+  for (let i = 0; i < (docs ?? []).length; i++) {
     const d = docs[i];
     const preview = (d.pageContent ?? "").slice(0, 200).replace(/\n/g, " ");
     console.log(`[${i}] ${preview}${d.pageContent?.length > 200 ? "…" : ""}`);
@@ -915,24 +917,24 @@ for (let i = 0; i < (docs ?? []).length; i++) {
 
 /** 打印 LLM 生成的多角度检索问句及逐条检索列表 */
 function printQueryRewrite(original, augmentation) {
-const qs = augmentation?.queries ?? [];
-const forRetrieval = retrievalQueryStrings(original, augmentation);
+  const qs = augmentation?.queries ?? [];
+  const forRetrieval = retrievalQueryStrings(original, augmentation);
 
-console.log(`\n--- 查询扩展（LLM 生成 ${qs.length} 条检索问句）---`);
-console.log("原始 query:", original ?? "");
-for (let i = 0; i < qs.length; i++) console.log(`  [${i + 1}] ${qs[i] ?? ""}`);
-console.log(
-    `\n逐条 ES + Milvus（共 ${forRetrieval.length} 条检索串，含原始问题）:`,
-  );
-for (let i = 0; i < forRetrieval.length; i++) {
-    console.log(`  [${i + 1}] ${forRetrieval[i] ?? ""}`);
+  console.log(`\n--- 查询扩展（LLM 生成 ${qs.length} 条检索问句）---`);
+  console.log("原始 query:", original ?? "");
+  for (let i = 0; i < qs.length; i++) console.log(`  [${i + 1}] ${qs[i] ?? ""}`);
+  console.log(
+      `\n逐条 ES + Milvus（共 ${forRetrieval.length} 条检索串，含原始问题）:`,
+    );
+  for (let i = 0; i < forRetrieval.length; i++) {
+      console.log(`  [${i + 1}] ${forRetrieval[i] ?? ""}`);
   }
 }
 
 function stringifyMessageContent(content) {
-if (typeof content === "string") return content;
-if (!Array.isArray(content)) returnString(content ?? "");
-return content
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) returnString(content ?? "");
+  return content
     .map((c) =>
       typeof c === "string" ? c : typeof c?.text === "string" ? c.text : "",
     )
@@ -940,7 +942,7 @@ return content
 }
 
 function formatDocsAsContext(docs) {
-return (docs ?? [])
+  return (docs ?? [])
     .map((d, i) => {
       const meta = d.metadata ?? {};
       const src = meta.source ?? "";
@@ -978,11 +980,11 @@ const NO_CONTEXT_PROMPT = ChatPromptTemplate.fromMessages([
   ["human", "用户问题：{query}"],
 ]);
 
-exportfunction compileHybridRetrievalGraph(esClient, milvus, reranker, chatModel) {
+export function compileHybridRetrievalGraph(esClient, milvus, reranker, chatModel) {
 const ES_K = 15;
 const MILVUS_K = 15;
 
-returnnew StateGraph(HybridRetrievalState)
+return new StateGraph(HybridRetrievalState)
     .addNode("query_augment", async (state) => ({
       queryAugmentation: await augmentQuery(chatModel, state.query ?? ""),
     }))
@@ -1057,31 +1059,31 @@ returnnew StateGraph(HybridRetrievalState)
 
 const esClient = new Client({ node: "http://localhost:9200" });
 const embeddings = new OpenAIEmbeddings({
-model: "text-embedding-v3",
-apiKey: process.env.OPENAI_API_KEY,
-configuration: {
+  model: "text-embedding-v3",
+  apiKey: process.env.OPENAI_API_KEY,
+  configuration: {
     baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
   },
 });
 const milvus = await Milvus.fromExistingCollection(embeddings, {
-url: "http://localhost:19530",
-collectionName: INDEX,
-textField: "doc_text",
-vectorField: "embedding",
+  url: "http://localhost:19530",
+  collectionName: INDEX,
+  textField: "doc_text",
+  vectorField: "embedding",
 });
 const reranker = new DashScopeRerank({
-apiKey: process.env.OPENAI_API_KEY,
-model: "qwen3-rerank",
-topN: 3,
-baseUrl:
+  apiKey: process.env.OPENAI_API_KEY,
+  model: "qwen3-rerank",
+  topN: 3,
+  baseUrl:
     "https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank",
 });
 
 const chatModel = new ChatOpenAI({
-model: process.env.LLM_MODEL_NAME ?? "qwen-turbo",
-apiKey: process.env.OPENAI_API_KEY,
-temperature: 0.2,
-configuration: {
+  model: process.env.LLM_MODEL_NAME ?? "qwen-turbo",
+  apiKey: process.env.OPENAI_API_KEY,
+  temperature: 0.2,
+  configuration: {
     baseURL:
       process.env.OPENAI_BASE_URL
   },
