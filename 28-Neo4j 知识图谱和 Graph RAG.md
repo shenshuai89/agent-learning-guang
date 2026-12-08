@@ -94,16 +94,16 @@ CREATE (p)-[:属于]->(t)
 
 // 珍珠奶茶 包含 配料
 MATCH (p:Product {name: "珍珠奶茶"}), (i:Ingredient {name: "珍珠"})
-CREATE (p)-[:包含]->(i)
+MERGE (p)-[:包含]->(i)
 
 MATCH (p:Product {name: "珍珠奶茶"}), (i:Ingredient {name: "果糖"})
-CREATE (p)-[:包含]->(i)
+MERGE (p)-[:包含]->(i)
 
 MATCH (p:Product {name: "珍珠奶茶"}), (i:Ingredient {name: "红茶"})
-CREATE (p)-[:包含]->(i)
+MERGE (p)-[:包含]->(i)
 
 MATCH (p:Product {name: "珍珠奶茶"}), (i:Ingredient {name: "牛奶"})
-CREATE (p)-[:包含]->(i)
+MERGE (p)-[:包含]->(i)
 
 // 配料 使用 制作工艺
 MATCH (i:Ingredient {name: "珍珠"}), (m:Method {name: "煮制"})
@@ -158,6 +158,9 @@ DELETE t
 5. 删除节点 + 连带所有关系
 MATCH (i:Ingredient {name:"芋圆"})-[r]-()
 DELETE r, i
+
+MATCH (p:Product {name: "珍珠奶茶"})
+DETACH DELETE p;
 6. 清空所有节点和关系（本地测试用）
 MATCH (n)
 DELETE n
@@ -185,7 +188,7 @@ const driver = neo4j.driver(
 const session = driver.session()
 
 // 1. 执行创建节点（示例）
-asyncfunction createData() {
+async function createData() {
 const result = await session.run(`
     CREATE (p:Product {name: "珍珠奶茶"})
     CREATE (i:Ingredient {name: "珍珠"})
@@ -194,7 +197,7 @@ console.log('创建成功')
 }
 
 // 2. 执行创建关系（示例）
-asyncfunction createRelation() {
+async function createRelation() {
 await session.run(`
     MATCH (p:Product {name: "珍珠奶茶"}), (i:Ingredient {name: "珍珠"})
     CREATE (p)-[:包含]->(i)
@@ -203,7 +206,7 @@ console.log('关系创建成功')
 }
 
 // 3. 查询数据
-asyncfunction queryData() {
+async function queryData() {
 const result = await session.run(`
     MATCH (p:Product {name: "珍珠奶茶"})-[r]->(i)
     RETURN p, r, i
@@ -218,7 +221,7 @@ const result = await session.run(`
 }
 
 // 4. 更新属性
-asyncfunction updateData() {
+async function updateData() {
 await session.run(`
     MATCH (p:Product {name: "珍珠奶茶"})
     SET p.price = 15, p.calorie = "中高"
@@ -227,7 +230,7 @@ console.log('更新成功')
 }
 
 // 5. 删除关系
-asyncfunction deleteRelation() {
+async function deleteRelation() {
 await session.run(`
     MATCH (p:Product {name: "珍珠奶茶"})-[r:包含]->(i:Ingredient {name: "珍珠"})
     DELETE r
@@ -236,7 +239,7 @@ console.log('删除关系成功')
 }
 
 // 6. 删除节点
-asyncfunction deleteNode() {
+async function deleteNode() {
 await session.run(`
     MATCH (p:Product {name: "珍珠奶茶"})
     DELETE p
@@ -314,7 +317,7 @@ answer: null,
 // ----------------------
 // 步骤1：解析问题
 // ----------------------
-asyncfunction parseQuestion(state) {
+async function parseQuestion(state) {
 const lastMessage = state.messages[state.messages.length - 1]
 return { query: lastMessage.content }
 }
@@ -322,7 +325,7 @@ return { query: lastMessage.content }
 // ----------------------
 // 步骤2：生成 Cypher
 // ----------------------
-asyncfunction generateCypher(state) {
+async function generateCypher(state) {
     const prompt = `
       你是一个专业的 Neo4j Cypher 生成器。
       严格按照下面的结构生成正确语句，只返回纯 Cypher 代码，不要任何解释、不要标点、不要 markdown。
@@ -354,7 +357,7 @@ asyncfunction generateCypher(state) {
 // ----------------------
 // 步骤3：执行图查询
 // ----------------------
-asyncfunction executeGraphQuery(state) {
+async function executeGraphQuery(state) {
 try {
     const res = await graph.query(state.cypher)
     return { context: JSON.stringify(res) }
@@ -366,7 +369,7 @@ try {
 // ----------------------
 // 步骤4：生成答案
 // ----------------------
-asyncfunction generateAnswer(state) {
+async function generateAnswer(state) {
 const prompt = `
     你是奶茶专家，根据下方「检索结果」回答用户问题；检索结果为空或不足时简要说明无法从图谱得到答案，不要编造。
     回答要求：
@@ -395,7 +398,7 @@ const workflow = new StateGraph({ channels: state })
 
 const app = workflow.compile()
 
-asyncfunction printWorkflowMermaid() {
+async function printWorkflowMermaid() {
 const drawable = await app.getGraphAsync()
 const mermaid = drawable.drawMermaid({ withStyles: true })
 console.log('--- LangGraph 工作流 (Mermaid) ---')
@@ -406,7 +409,7 @@ console.log('-----------------------------------------------------------')
 // ----------------------
 // 运行 GraphRAG
 // ----------------------
-asyncfunction runGraphRAG(question) {
+async function runGraphRAG(question) {
 const res = await app.invoke({
     messages: [new HumanMessage(question)],
   })
