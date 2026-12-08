@@ -1,0 +1,23 @@
+{
+  "name": "29langsmith-test",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@langchain/community": "^1.1.29",
+    "@langchain/core": "^1.5.2",
+    "@langchain/langgraph": "^1.7.7",
+    "@langchain/openai": "^1.8.6",
+    "@langchain/textsplitters": "^1.0.2",
+    "@zilliz/milvus2-sdk-node": "^3.0.11",
+    "dotenv": "^18.0.10",
+    "langsmith": "^0.14.5",
+    "openevals": "^0.2.3"
+  }
+}

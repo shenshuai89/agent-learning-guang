@@ -56,7 +56,7 @@ text: Annotation({
 const stepOk = (state) => ({ text: `${state.text}[ok]` });
 
 const stepThrow = () => {
-thrownewError("DemoError: 节点内故意抛错（trigger-error.mjs）");
+throw new Error("DemoError: 节点内故意抛错（trigger-error.mjs）");
 };
 
 const graph = new StateGraph(StateAnnotation)
@@ -213,13 +213,13 @@ configuration: { baseURL: process.env.OPENAI_BASE_URL },
 
 const client = new MilvusClient({ address: MILVUS_ADDRESS });
 
-asyncfunction loadChunks(dataDir = "./data") {
+async function loadChunks(dataDir = "./data") {
 if (!existsSync(dataDir)) {
-    thrownewError(`数据目录不存在: ${dataDir}`);
+    throw new Error(`数据目录不存在: ${dataDir}`);
   }
 const files = readdirSync(dataDir).filter((f) =>/\.(txt|md)$/i.test(f));
 if (files.length === 0) {
-    thrownewError(`目录内无 .txt/.md 文件: ${dataDir}`);
+    throw new Error(`目录内无 .txt/.md 文件: ${dataDir}`);
   }
 
 const docs = files.map((f) => ({
@@ -234,7 +234,7 @@ const splitter = new RecursiveCharacterTextSplitter({
 return splitter.splitDocuments(docs);
 }
 
-asyncfunction main() {
+async function main() {
 try {
     console.log("Connecting to Milvus...");
     await client.connectPromise;
@@ -354,12 +354,12 @@ context: Annotation,
 answer: Annotation,
 });
 
-asyncfunction retrieve(state) {
+async function retrieve(state) {
 const docs = await retriever.invoke(state.question);
 return { context: docs };
 }
 
-asyncfunction generate(state) {
+async function generate(state) {
 const contextText = state.context.map((d) => d.pageContent).join("\n\n");
 const answer = await chain.invoke({
     context: contextText,
@@ -375,9 +375,9 @@ const workflow = new StateGraph(GraphState)
   .addEdge("retrieve", "generate")
   .addEdge("generate", END);
 
-exportconst ragApp = workflow.compile();
+export const ragApp = workflow.compile();
 
-exportasyncfunction ask(question) {
+export async function ask(question) {
 const result = await ragApp.invoke({ question });
 return {
     answer: result.answer,
@@ -503,7 +503,7 @@ const EXAMPLES = [
   },
 ];
 
-asyncfunction main() {
+async function main() {
 const client = new Client({ apiKey: process.env.LANGCHAIN_API_KEY });
 
 let dataset;
@@ -563,55 +563,55 @@ import {
 import { ChatOpenAI } from "@langchain/openai";
 
 const judge = new ChatOpenAI({
-apiKey: process.env.OPENAI_API_KEY,
-configuration: { baseURL: process.env.OPENAI_BASE_URL },
-model: process.env.MODEL_NAME ?? "qwen-plus",
-temperature: 0,
+  apiKey: process.env.OPENAI_API_KEY,
+  configuration: { baseURL: process.env.OPENAI_BASE_URL },
+  model: process.env.MODEL_NAME ?? "qwen-plus",
+  temperature: 0,
 });
 
 // RAG_GROUNDEDNESS_PROMPT —— 忠实度：答案是否被检索上下文支撑，有无幻觉
 const ragGroundednessJudge = createLLMAsJudge({
-prompt: RAG_GROUNDEDNESS_PROMPT,
-feedbackKey: "rag_groundedness",
-  judge,
-continuous: true,
+  prompt: RAG_GROUNDEDNESS_PROMPT,
+  feedbackKey: "rag_groundedness",
+    judge,
+  continuous: true,
 });
 
 // RAG_HELPFULNESS_PROMPT —— 回答有用性：是否切题、是否答非所问
 const ragHelpfulnessJudge = createLLMAsJudge({
-prompt: RAG_HELPFULNESS_PROMPT,
-feedbackKey: "rag_helpfulness",
-  judge,
-continuous: true,
+  prompt: RAG_HELPFULNESS_PROMPT,
+  feedbackKey: "rag_helpfulness",
+    judge,
+  continuous: true,
 });
 
 // RAG_RETRIEVAL_RELEVANCE_PROMPT —— 检索相关性：召回片段与问题是否相关
 const ragRetrievalRelevanceJudge = createLLMAsJudge({
-prompt: RAG_RETRIEVAL_RELEVANCE_PROMPT,
-feedbackKey: "rag_retrieval_relevance",
-  judge,
-continuous: true,
+  prompt: RAG_RETRIEVAL_RELEVANCE_PROMPT,
+  feedbackKey: "rag_retrieval_relevance",
+    judge,
+  continuous: true,
 });
 
-exportasyncfunction ragGroundednessEvaluator({ outputs }) {
-return ragGroundednessJudge({
+export async function ragGroundednessEvaluator({ outputs }) {
+  return ragGroundednessJudge({
     context: { documents: outputs.context },
     outputs: { answer: outputs.answer },
   });
 }
 
-exportasyncfunction ragHelpfulnessEvaluator({ inputs, outputs }) {
-return ragHelpfulnessJudge({ inputs, outputs: { answer: outputs.answer } });
+export async function ragHelpfulnessEvaluator({ inputs, outputs }) {
+r eturn ragHelpfulnessJudge({ inputs, outputs: { answer: outputs.answer } });
 }
 
-exportasyncfunction ragRetrievalRelevanceEvaluator({ inputs, outputs }) {
+export async function ragRetrievalRelevanceEvaluator({ inputs, outputs }) {
 return ragRetrievalRelevanceJudge({
     inputs,
     context: { documents: outputs.context },
   });
 }
 
-exportconst ragEvaluators = [
+export const ragEvaluators = [
   ragGroundednessEvaluator,
   ragHelpfulnessEvaluator,
   ragRetrievalRelevanceEvaluator,
@@ -639,7 +639,7 @@ const DATASET_NAME = "rag-eval-v1";
 const client = new Client({ apiKey: process.env.LANGCHAIN_API_KEY });
 
 /** 被评测的 RAG Agent */
-asyncfunction runRagAgent(inputs) {
+async function runRagAgent(inputs) {
 const { answer, context } = await ask(inputs.question);
 return {
     answer,
@@ -647,7 +647,7 @@ return {
   };
 }
 
-asyncfunction main() {
+async function main() {
 const result = await evaluate(runRagAgent, {
     data: DATASET_NAME,
     evaluators: ragEvaluators,
@@ -657,7 +657,7 @@ const result = await evaluate(runRagAgent, {
   });
 
 // 等待全部样例跑完
-forawait (const _row of result) {
+for await (const _row of result) {
     /* drain */
   }
 
