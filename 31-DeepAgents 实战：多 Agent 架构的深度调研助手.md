@@ -79,7 +79,7 @@ URL: ${page.url ?? ""}
     .join("\n\n");
 }
 
-asyncfunction bochaWebSearch(query, count) {
+async function bochaWebSearch(query, count) {
 const apiKey = process.env.BOCHA_API_KEY?.trim();
 if (!apiKey) {
     return "Bocha 联网搜索的 API Key 未配置（环境变量 BOCHA_API_KEY），请先在 .env 中配置后再重试。";
@@ -127,7 +127,7 @@ try {
   }
 }
 
-exportconst webSearch = tool(
+export const webSearch = tool(
 async (input) => {
     const count = input.count ?? 10;
     console.log(`  🔎 搜索: ${input.query}（${count} 条）`);
@@ -304,10 +304,10 @@ const orchestratorPrompt = dedent`
   - 调研中的局限或信息缺口
 `;
 
-exportfunction createIntelligenceDeskAgent() {
+export function createIntelligenceDeskAgent() {
 const apiKey = process.env.OPENAI_API_KEY?.trim();
 if (!apiKey) {
-    thrownewError("未设置 OPENAI_API_KEY 环境变量");
+    throw new Error("未设置 OPENAI_API_KEY 环境变量");
   }
 
 const model = process.env.OPENAI_MODEL?.trim() || "gpt-4o";
