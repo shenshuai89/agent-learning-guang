@@ -220,7 +220,7 @@ wrapToolCall: async (request, handler) => {
         ? wrapped.content.slice(0, 120)
         : wrapped
     );
-    returnnew Command({
+    return new Command({
       update: {
         toolInvocationCount: request.state.toolInvocationCount + 1,
         messages: [wrapped],
@@ -272,24 +272,26 @@ deepagents 里就有很多现成的中间件可以用：
 创建 src/deepagents/filesystem-agent.mjs
 
 ```javascript
-import "dotenv/config";
+import dotenv from "dotenv";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ChatOpenAI } from "@langchain/openai";
 import { createAgent, HumanMessage } from "langchain";
 import { createFilesystemMiddleware, FilesystemBackend } from "deepagents";
+import { dot } from "node:test/reporters";
+dotenv.config({ path: ".env.local" });
 
 const workspaceDir = path.join(
-  path.dirname(fileURLToPath(import.meta.url)),
-"workspace"
+    path.dirname(fileURLToPath(import.meta.url)),
+    "workspace"
 );
 
 /** 先匹配先生效；未命中任何规则则默认允许 */
 const permissions = [
-  { operations: ["read"], paths: ["/secret.txt"], mode: "deny" },
-  { operations: ["write"], paths: ["/todo.md"], mode: "allow" },
-  { operations: ["write"], paths: ["/**"], mode: "deny" },
+    { operations: ["read"], paths: ["/secret.txt"], mode: "deny" },
+    { operations: ["write"], paths: ["/todo.md"], mode: "allow" },
+    { operations: ["write"], paths: ["/**"], mode: "deny" },
 ];
 
 fs.rmSync(workspaceDir, { recursive: true, force: true });
@@ -297,54 +299,54 @@ fs.mkdirSync(workspaceDir);
 fs.writeFileSync(path.join(workspaceDir, "secret.txt"), "机密：不得读取", "utf8");
 
 const model = new ChatOpenAI({
-model: process.env.MODEL_NAME,
-apiKey: process.env.OPENAI_API_KEY,
-configuration: { baseURL: process.env.OPENAI_BASE_URL },
-temperature: 0,
+    model: process.env.MODEL_NAME,
+    apiKey: process.env.OPENAI_API_KEY,
+    configuration: { baseURL: process.env.OPENAI_BASE_URL },
+    temperature: 0,
 });
 
 const agent = createAgent({
-  model,
-tools: [],
-systemPrompt:
-    "工作区根路径为 /。用 ls、read_file、write_file、edit_file 操作文件，路径以 / 开头。中文回答。",
-middleware: [
-    createFilesystemMiddleware({
-      backend: new FilesystemBackend({ rootDir: workspaceDir, virtualMode: true }),
-      permissions,
-    }),
-  ],
+    model,
+    tools: [],
+    systemPrompt:
+        "工作区根路径为 /。用 ls、read_file、write_file、edit_file 操作文件，路径以 / 开头。中文回答。",
+    middleware: [
+        createFilesystemMiddleware({
+            backend: new FilesystemBackend({ rootDir: workspaceDir, virtualMode: true }),
+            permissions,
+        }),
+    ],
 });
 
 console.log("工作区:", workspaceDir);
 console.log("权限:", JSON.stringify(permissions, null, 2));
 
-asyncfunction run(label, prompt) {
-console.log(`\n=== ${label} ===\n`, prompt, "\n");
-const { messages } = await agent.invoke(
-    { messages: [new HumanMessage(prompt)] },
-    { recursionLimit: 20 }
-  );
-for (const m of messages) {
-    for (const t of m.tool_calls ?? []) console.log("→", t.name);
-  }
-console.log("回复:", messages.at(-1)?.content);
+async function run(label, prompt) {
+    console.log(`\n=== ${label} ===\n`, prompt, "\n");
+    const { messages } = await agent.invoke(
+        { messages: [new HumanMessage(prompt)] },
+        { recursionLimit: 20 }
+    );
+    for (const m of messages) {
+        for (const t of m.tool_calls ?? []) console.log("→", t.name);
+    }
+    console.log("回复:", messages.at(-1)?.content);
 }
 
-asyncfunction expectDenied(label, prompt) {
-console.log(`\n=== ${label}（预期拒绝）===\n`, prompt, "\n");
-try {
-    await agent.invoke({ messages: [new HumanMessage(prompt)] }, { recursionLimit: 5 });
-    console.log("未触发拒绝（异常）");
-  } catch (e) {
-    const msg = e.cause?.message ?? e.message;
-    console.log("✗", msg);
-  }
+async function expectDenied(label, prompt) {
+    console.log(`\n=== ${label}（预期拒绝）===\n`, prompt, "\n");
+    try {
+        await agent.invoke({ messages: [new HumanMessage(prompt)] }, { recursionLimit: 5 });
+        console.log("未触发拒绝（异常）");
+    } catch (e) {
+        const msg = e.cause?.message ?? e.message;
+        console.log("✗", msg);
+    }
 }
 
 await run(
-"允许的操作",
-"write_file 创建 /todo.md（三条待办），edit_file 把第一条标为完成，ls /，一句话总结。"
+    "允许的操作",
+    "write_file 创建 /todo.md（三条待办），edit_file 把第一条标为完成，ls /，一句话总结。"
 );
 
 await expectDenied("禁止读", "只调用 read_file，路径 /secret.txt。");
@@ -436,7 +438,7 @@ let skillsMetadata;
 console.log("\n--- 流式输出 ---\n");
 
 try {
-forawait (const event of stream) {
+for await (const event of stream) {
     if (event.event === "on_chat_model_stream") {
       const text = chunkText(event.data?.chunk);
       if (text) process.stdout.write(text);
@@ -493,10 +495,10 @@ const calc = tool(
     };
     const result = ops[op];
     if (Number.isNaN(result)) {
-      returnJSON.stringify({ error: "除数不能为 0" });
+      return JSON.stringify({ error: "除数不能为 0" });
     }
     const symbols = { add: "+", subtract: "-", multiply: "×", divide: "÷" };
-    returnJSON.stringify({
+    return JSON.stringify({
       expression: `${a} ${symbols[op]} ${b}`,
       result,
     });
@@ -516,11 +518,11 @@ const calc = tool(
 const divideEvenly = tool(
 ({ total, parts }) => {
     if (parts <= 0) {
-      returnJSON.stringify({ error: "份数须大于 0" });
+      return JSON.stringify({ error: "份数须大于 0" });
     }
     const each = total / parts;
     const exact = Number.isInteger(each);
-    returnJSON.stringify({
+    return JSON.stringify({
       total,
       parts,
       each,
@@ -559,7 +561,7 @@ const makeSimilarProblem = tool(
       },
     };
     const picked = problems[template] ?? problems.share_candy;
-    returnJSON.stringify({ template, ...picked });
+    return JSON.stringify({ template, ...picked });
   },
   {
     name: "make_similar_problem",

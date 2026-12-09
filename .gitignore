@@ -24,6 +24,8 @@ lerna-debug.log*
 # Tests
 /coverage
 /.nyc_output
+.agents
+.claude
 
 # IDEs and editors
 /.idea
