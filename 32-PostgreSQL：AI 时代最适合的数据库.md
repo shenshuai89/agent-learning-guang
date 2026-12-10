@@ -94,47 +94,47 @@ npm init -y
 ```javascript
 services:
   # PostgreSQL with pgvector (AI 向量数据库)
-postgres:
-      image:pgvector/pgvector:pg16
-      container_name:pg_vector_db
-      restart:always
-      environment:
-        POSTGRES_USER:user
-        POSTGRES_PASSWORD:123456
-        POSTGRES_DB:hello_pg
-      ports:
-        -"5432:5432"
-      volumes:
-        -${DOCKER_VOLUME_DIRECTORY:-.}/volumes/postgres:/var/lib/postgresql/data
-        -./init-scripts:/docker-entrypoint-initdb.d
-      healthcheck:
-        test:["CMD-SHELL","pg_isready -U user -d hello_pg"]
-        interval:5s
-        timeout:5s
-        retries:5
-
-# PostgreSQL GUI (pgAdmin)
-pgadmin:
-    container_name:pgadmin
-    image:dpage/pgadmin4:latest
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: pg_vector_db
+    restart: always
     environment:
-      PGADMIN_DEFAULT_EMAIL:admin@admin.com
-      PGADMIN_DEFAULT_PASSWORD:admin
-    volumes:
-      -${DOCKER_VOLUME_DIRECTORY:-.}/volumes/pgadmin:/var/lib/pgadmin
-    healthcheck:
-      test:["CMD","curl","-f","http://localhost:80/login"]
-      interval:30s
-      timeout:20s
-      retries:3
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: 123456
+      POSTGRES_DB: hello_pg
     ports:
-      -"8088:80"
+      - "5432:5432"
+    volumes:
+      - /Users/shenshuai/volumes/postgresV:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d hello_pg"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # PostgreSQL GUI (pgAdmin)
+  pgadmin:
+    container_name: pgadmin
+    image: dpage/pgadmin4:latest
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    volumes:
+      - /Users/shenshuai/volumes/pgadminV:/var/lib/pgadmin
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/login"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    ports:
+      - "8088:80"
     depends_on:
-      -postgres
+      - postgres
 
 networks:
-default:
-    name:common-network
+  default:
+    name: common-network
 ```
 
 跑一下：
@@ -146,44 +146,47 @@ docker compose up -d
 接下来创建下表：
 create_tables.sql
 
-```javascript
+```sql
 -- 启用 pgvector 向量扩展
-CREATE EXTENSION IFNOTEXISTS vector;
+CREATE EXTENSION IF NOT EXISTS vector;
 
 -- 用户表
-CREATETABLEIFNOTEXISTSusers (
-    idSERIAL PRIMARY KEY,
-    nameTEXTNOTNULL,
-    created_at TIMESTAMPWITHTIME ZONE DEFAULTCURRENT_TIMESTAMP
+CREATE TABLE IF NOT EXISTS users (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    created_at TIMESTAMP
+    WITH
+        TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 会话表
-CREATETABLEIFNOTEXISTS conversations (
-    idSERIAL PRIMARY KEY,
-    user_id INTEGERNOTNULL,
+CREATE TABLE IF NOT EXISTS conversations (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL,
     title TEXT,
-    created_at TIMESTAMPWITHTIME ZONE DEFAULTCURRENT_TIMESTAMP,
-    CONSTRAINT fk_conversations_user
-        FOREIGNKEY (user_id) REFERENCESusers(id)
-        ONDELETECASCADE
+    created_at TIMESTAMP
+    WITH
+        TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT fk_conversations_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
 -- 消息表（带向量）
-CREATETABLEIFNOTEXISTS messages (
-    idSERIAL PRIMARY KEY,
-    conversation_id INTEGERNOTNULL,
-    roleTEXTNOTNULLCHECK (roleIN ('user', 'assistant', 'system')),
-    contentTEXTNOTNULL,
-    embedding vector(1024), -- 与 EMBEDDING_MODEL 输出维度一致（text-embedding-v3 为 1024）
-    created_at TIMESTAMPWITHTIME ZONE DEFAULTCURRENT_TIMESTAMP,
-    CONSTRAINT fk_messages_conversation
-        FOREIGNKEY (conversation_id) REFERENCES conversations(id)
-        ONDELETECASCADE
+CREATE TABLE IF NOT EXISTS messages (
+    id SERIAL PRIMARY KEY,
+    conversation_id INTEGER NOT NULL,
+    role TEXT NOT NULL CHECK (
+        role IN ('user', 'assistant', 'system')
+    ),
+    content TEXT NOT NULL,
+    embedding vector (1024), -- 与 EMBEDDING_MODEL 输出维度一致（text-embedding-v3 为 1024）
+    created_at TIMESTAMP
+    WITH
+        TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT fk_messages_conversation FOREIGN KEY (conversation_id) REFERENCES conversations (id) ON DELETE CASCADE
 );
 
 -- 向量索引（加速搜索）
-CREATEINDEXIFNOTEXISTS idx_messages_embedding
-    ON messages USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX IF NOT EXISTS idx_messages_embedding ON messages USING hnsw (embedding vector_cosine_ops);
 ```
 
 我们把 sql 移到了 init-scripts 目录下，这样 pg 容器启动就会自动执行建表语句
@@ -215,7 +218,7 @@ const pool = new Pool({
 connectionString: process.env.DATABASE_URL
 });
 
-asyncfunction query(text, params) {
+async function query(text, params) {
 return pool.query(text, params);
 }
 
@@ -228,43 +231,43 @@ src/users.mjs
 ```javascript
 import { query } from "./db.mjs";
 
-asyncfunction createUser(name) {
-const { rows } = await query(
-    "INSERT INTO users (name) VALUES ($1) RETURNING *",
-    [name]
-  );
-return rows[0];
+async function createUser(name) {
+    const { rows } = await query(
+        "INSERT INTO users (name) VALUES ($1) RETURNING *",
+        [name]
+    );
+    return rows[0];
 }
 
-asyncfunction getUserById(id) {
-const { rows } = await query("SELECT * FROM users WHERE id = $1", [id]);
-return rows[0] ?? null;
+async function getUserById(id) {
+    const { rows } = await query("SELECT * FROM users WHERE id = $1", [id]);
+    return rows[0] ?? null;
 }
 
-asyncfunction getAllUsers() {
-const { rows } = await query("SELECT * FROM users ORDER BY id");
-return rows;
+async function getAllUsers() {
+    const { rows } = await query("SELECT * FROM users ORDER BY id");
+    return rows;
 }
 
-asyncfunction updateUser(id, name) {
-const { rows } = await query(
-    "UPDATE users SET name = $1 WHERE id = $2 RETURNING *",
-    [name, id]
-  );
-return rows[0] ?? null;
+async function updateUser(id, name) {
+    const { rows } = await query(
+        "UPDATE users SET name = $1 WHERE id = $2 RETURNING *",
+        [name, id]
+    );
+    return rows[0] ?? null;
 }
 
-asyncfunction deleteUser(id) {
-const { rowCount } = await query("DELETE FROM users WHERE id = $1", [id]);
-return rowCount > 0;
+async function deleteUser(id) {
+    const { rowCount } = await query("DELETE FROM users WHERE id = $1", [id]);
+    return rowCount > 0;
 }
 
 export {
-  createUser,
-  getUserById,
-  getAllUsers,
-  updateUser,
-  deleteUser,
+    createUser,
+    getUserById,
+    getAllUsers,
+    updateUser,
+    deleteUser,
 };
 ```
 
@@ -274,60 +277,60 @@ src/conversations.mjs
 ```javascript
 import { query } from "./db.mjs";
 
-asyncfunction createConversation(userId, title = null) {
-const { rows } = await query(
-    "INSERT INTO conversations (user_id, title) VALUES ($1, $2) RETURNING *",
-    [userId, title]
-  );
-return rows[0];
+async function createConversation(userId, title = null) {
+    const { rows } = await query(
+        "INSERT INTO conversations (user_id, title) VALUES ($1, $2) RETURNING *",
+        [userId, title]
+    );
+    return rows[0];
 }
 
-asyncfunction getConversationById(id) {
-const { rows } = await query(
-    "SELECT * FROM conversations WHERE id = $1",
-    [id]
-  );
-return rows[0] ?? null;
+async function getConversationById(id) {
+    const { rows } = await query(
+        "SELECT * FROM conversations WHERE id = $1",
+        [id]
+    );
+    return rows[0] ?? null;
 }
 
-asyncfunction getConversationsByUserId(userId) {
-const { rows } = await query(
-    "SELECT * FROM conversations WHERE user_id = $1 ORDER BY created_at DESC",
-    [userId]
-  );
-return rows;
+async function getConversationsByUserId(userId) {
+    const { rows } = await query(
+        "SELECT * FROM conversations WHERE user_id = $1 ORDER BY created_at DESC",
+        [userId]
+    );
+    return rows;
 }
 
-asyncfunction getAllConversations() {
-const { rows } = await query(
-    "SELECT * FROM conversations ORDER BY created_at DESC"
-  );
-return rows;
+async function getAllConversations() {
+    const { rows } = await query(
+        "SELECT * FROM conversations ORDER BY created_at DESC"
+    );
+    return rows;
 }
 
-asyncfunction updateConversation(id, { title }) {
-const { rows } = await query(
-    "UPDATE conversations SET title = $1 WHERE id = $2 RETURNING *",
-    [title, id]
-  );
-return rows[0] ?? null;
+async function updateConversation(id, { title }) {
+    const { rows } = await query(
+        "UPDATE conversations SET title = $1 WHERE id = $2 RETURNING *",
+        [title, id]
+    );
+    return rows[0] ?? null;
 }
 
-asyncfunction deleteConversation(id) {
-const { rowCount } = await query(
-    "DELETE FROM conversations WHERE id = $1",
-    [id]
-  );
-return rowCount > 0;
+async function deleteConversation(id) {
+    const { rowCount } = await query(
+        "DELETE FROM conversations WHERE id = $1",
+        [id]
+    );
+    return rowCount > 0;
 }
 
 export {
-  createConversation,
-  getConversationById,
-  getConversationsByUserId,
-  getAllConversations,
-  updateConversation,
-  deleteConversation,
+    createConversation,
+    getConversationById,
+    getConversationsByUserId,
+    getAllConversations,
+    updateConversation,
+    deleteConversation,
 };
 ```
 
@@ -357,9 +360,9 @@ if (!embeddings) {
 return embeddings;
 }
 
-asyncfunction createMessage(conversationId, role, content, withEmbedding = false) {
+async function createMessage(conversationId, role, content, withEmbedding = false) {
 if (!VALID_ROLES.includes(role)) {
-    thrownewError(`role 必须是 ${VALID_ROLES.join("、")} 之一`);
+    throw new Error(`role 必须是 ${VALID_ROLES.join("、")} 之一`);
   }
 
 if (withEmbedding) {
@@ -382,7 +385,7 @@ const { rows } = await query(
 return rows[0];
 }
 
-asyncfunction getMessageById(id) {
+async function getMessageById(id) {
 const { rows } = await query(
     `SELECT id, conversation_id, role, content, created_at
      FROM messages WHERE id = $1`,
@@ -391,7 +394,7 @@ const { rows } = await query(
 return rows[0] ?? null;
 }
 
-asyncfunction getMessagesByConversationId(conversationId) {
+async function getMessagesByConversationId(conversationId) {
 const { rows } = await query(
     `SELECT id, conversation_id, role, content, created_at
      FROM messages
@@ -402,7 +405,7 @@ const { rows } = await query(
 return rows;
 }
 
-asyncfunction updateMessage(id, content, withEmbedding = false) {
+async function updateMessage(id, content, withEmbedding = false) {
 if (withEmbedding) {
     const vector = await getEmbeddings().embedQuery(content);
     const { rows } = await query(
@@ -422,12 +425,12 @@ const { rows } = await query(
 return rows[0] ?? null;
 }
 
-asyncfunction deleteMessage(id) {
+async function deleteMessage(id) {
 const { rowCount } = await query("DELETE FROM messages WHERE id = $1", [id]);
 return rowCount > 0;
 }
 
-asyncfunction searchSimilarMessages(conversationId, searchText, limit = 5) {
+async function searchSimilarMessages(conversationId, searchText, limit = 5) {
 const vector = await getEmbeddings().embedQuery(searchText);
 const { rows } = await query(
     `SELECT id, conversation_id, role, content, created_at,
@@ -460,7 +463,7 @@ import * as users from "./users.mjs";
 import * as conversations from "./conversations.mjs";
 import * as messages from "./messages.mjs";
 
-asyncfunction run() {
+async function run() {
 console.log("=== 用户 CRUD ===");
 
 const user = await users.createUser("张三");
