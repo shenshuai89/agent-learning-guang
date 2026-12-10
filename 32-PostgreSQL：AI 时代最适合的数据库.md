@@ -670,7 +670,7 @@ import {
 import { Conversation } from './conversation.entity';
 
 @Entity('users')
-exportclass User {
+export class User {
   @PrimaryGeneratedColumn()
 id: number;
 
@@ -701,7 +701,7 @@ import { User } from './user.entity';
 import { Message } from './message.entity';
 
 @Entity('conversations')
-exportclass Conversation {
+export class Conversation {
   @PrimaryGeneratedColumn()
 id: number;
 
@@ -743,7 +743,7 @@ export enum MessageRole {
 }
 
 @Entity('messages')
-exportclass Message {
+export class Message {
   @PrimaryGeneratedColumn()
 id: number;
 
@@ -807,7 +807,7 @@ import { User } from './entities/user.entity';
 import { Conversation } from './entities/conversation.entity';
 
 export interface SemanticSearchResult {
-id: number;
+  id: number;
   conversation_id: number;
   role: string;
   content: string;
@@ -816,16 +816,16 @@ id: number;
 }
 
 @Injectable()
-exportclass ConversationsService {
+export class ConversationsService {
   private embeddings: OpenAIEmbeddings | null = null;
 
-constructor(
+  constructor(
     @InjectEntityManager()
     private readonly em: EntityManager,
   ) {}
 
-/** 用户 → 会话（一对多） */
-async findConversationsByUserId(userId: number) {
+  /** 用户 → 会话（一对多） */
+  async findConversationsByUserId(userId: number) {
     const user = await this.em.findOne(User, {
       where: { id: userId },
       relations: { conversations: true },
@@ -833,14 +833,14 @@ async findConversationsByUserId(userId: number) {
     });
 
     if (!user) {
-      thrownew NotFoundException(`User #${userId} not found`);
+      throw new NotFoundException(`User #${userId} not found`);
     }
 
     return user;
   }
 
-/** 会话 → 消息（一对多） */
-async findMessagesByConversationId(conversationId: number) {
+  /** 会话 → 消息（一对多） */
+  async findMessagesByConversationId(conversationId: number) {
     const conversation = await this.em.findOne(Conversation, {
       where: { id: conversationId },
       relations: { messages: true },
@@ -848,7 +848,7 @@ async findMessagesByConversationId(conversationId: number) {
     });
 
     if (!conversation) {
-      thrownew NotFoundException(`Conversation #${conversationId} not found`);
+      throw new NotFoundException(`Conversation #${conversationId} not found`);
     }
 
     return {
@@ -868,8 +868,8 @@ async findMessagesByConversationId(conversationId: number) {
     };
   }
 
-/** 会话内语义检索（pgvector 余弦距离） */
-async searchSimilarMessages(
+  /** 会话内语义检索（pgvector 余弦距离） */
+  async searchSimilarMessages(
     conversationId: number,
     searchText: string,
     limit = 5,
@@ -879,7 +879,7 @@ async searchSimilarMessages(
     });
 
     if (!conversation) {
-      thrownew NotFoundException(`Conversation #${conversationId} not found`);
+      throw new NotFoundException(`Conversation #${conversationId} not found`);
     }
 
     const vector = await this.embedQuery(searchText);
@@ -903,7 +903,7 @@ async searchSimilarMessages(
   private getEmbeddings(): OpenAIEmbeddings {
     if (!this.embeddings) {
       if (!process.env.OPENAI_API_KEY) {
-        thrownew BadRequestException(
+        throw new BadRequestException(
           '语义检索需要配置 OPENAI_API_KEY（与 pgsql-test 相同）',
         );
       }
@@ -915,11 +915,11 @@ async searchSimilarMessages(
         },
       });
     }
-    returnthis.embeddings;
+    return this.embeddings;
   }
 
   private async embedQuery(text: string): Promise<number[]> {
-    returnthis.getEmbeddings().embedQuery(text);
+    return this.getEmbeddings().embedQuery(text);
   }
 }
 ```
@@ -953,19 +953,19 @@ import { ConversationsService } from './conversations.service';
 import { SemanticSearchDto } from './dto/semantic-search.dto';
 
 @Controller('conversations')
-exportclass ConversationsController {
+export class ConversationsController {
 constructor(private readonly conversationsService: ConversationsService) {}
 
 /** GET /conversations/users/:userId — 用户的会话列表 */
   @Get('users/:userId')
   findByUser(@Param('userId', ParseIntPipe) userId: number) {
-    returnthis.conversationsService.findConversationsByUserId(userId);
+    return this.conversationsService.findConversationsByUserId(userId);
   }
 
 /** GET /conversations/:id/messages — 会话的消息列表 */
   @Get(':id/messages')
   findMessages(@Param('id', ParseIntPipe) id: number) {
-    returnthis.conversationsService.findMessagesByConversationId(id);
+    return this.conversationsService.findMessagesByConversationId(id);
   }
 
 /** POST /conversations/:id/search — 会话内语义检索 */
@@ -976,7 +976,7 @@ constructor(private readonly conversationsService: ConversationsService) {}
     @Query('limit', new DefaultValuePipe(5), ParseIntPipe) queryLimit?: number,
   ) {
     const limit = dto.limit ?? queryLimit ?? 5;
-    returnthis.conversationsService.searchSimilarMessages(
+    return this.conversationsService.searchSimilarMessages(
       id,
       dto.query,
       limit,
