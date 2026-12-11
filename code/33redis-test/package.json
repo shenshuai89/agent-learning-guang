@@ -1,0 +1,22 @@
+{
+  "name": "33redis-test",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@langchain/core": "^1.5.4",
+    "@langchain/langgraph": "^1.7.8",
+    "@langchain/openai": "^1.8.8",
+    "deepagents": "^1.17.3",
+    "dotenv": "^18.0.10",
+    "ioredis": "^6.1.1",
+    "langchain": "^1.6.11",
+    "zod": "^4.6.7"
+  }
+}

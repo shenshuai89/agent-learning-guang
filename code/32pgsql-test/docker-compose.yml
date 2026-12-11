@@ -11,7 +11,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - /Users/shenshuai/volumes/postgresV:/var/lib/postgresql/data
+      - /Users/shenshuai/dockerVolume/postgresV:/var/lib/postgresql/data
       - ./init-scripts:/docker-entrypoint-initdb.d
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U user -d hello_pg"]
@@ -27,7 +27,7 @@ services:
       PGADMIN_DEFAULT_EMAIL: admin@admin.com
       PGADMIN_DEFAULT_PASSWORD: admin
     volumes:
-      - /Users/shenshuai/volumes/pgadminV:/var/lib/pgadmin
+      - /Users/shenshuai/dockerVolume/pgadminV:/var/lib/pgadmin
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/login"]
       interval: 30s

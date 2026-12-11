@@ -52,38 +52,38 @@ npm init -y
 ```javascript
 services:
   # Redis
-redis:
-    image:redis:7-alpine
-    container_name:agent_redis
-    restart:always
+  redis:
+    image: redis:7-alpine
+    container_name: agent_redis
+    restart: always
     ports:
-      -"6379:6379"
+      - "6379:6379"
     volumes:
-      -${DOCKER_VOLUME_DIRECTORY:-.}/volumes/redis:/data
-    command:redis-server--appendonlyyes
+      - ${DOCKER_VOLUME_DIRECTORY:-.}/volumes/redis:/data
+    command: redis-server --appendonly yes
     healthcheck:
-      test:["CMD","redis-cli","ping"]
-      interval:5s
-      timeout:5s
-      retries:5
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
-# Redis 官方 Web GUI（类似 pgAdmin）
-redisinsight:
-    image:redis/redisinsight:2.50
-    container_name:redis_insight
-    restart:always
+  # Redis 官方 Web GUI（类似 pgAdmin）
+  redisinsight:
+    image: redis/redisinsight:2.50
+    container_name: redis_insight
+    restart: always
     ports:
-      -"5540:5540"
+      - "5540:5540"
     volumes:
-      -${DOCKER_VOLUME_DIRECTORY:-.}/volumes/redisinsight:/data
+      - ${DOCKER_VOLUME_DIRECTORY:-.}/volumes/redisinsight:/data
     environment:
-      -RI_HOST=0.0.0.0
+      - RI_HOST=0.0.0.0
     depends_on:
-      -redis
+      - redis
 
 networks:
-default:
-    name:common-network
+  default:
+    name: common-network
 ```
 
 跑下 redis 以及它的 GUI
@@ -174,13 +174,13 @@ llen key
 **真实业务示例**
 
 订单消息队列，右侧入队
-rpush queue:order "order_1001""order_1002"
+rpush queue:order "order_1001" "order_1002"
 
 用户浏览历史，左侧插入最新记录
-lpush user:history:1001 "查看了 AI 课程""查看了 Redis 教程"
+lpush user:history:1001 "查看了 AI 课程" "查看了 Redis 教程"
 
 后台任务队列
-rpush queue:task "生成对话摘要""向量入库"
+rpush queue:task "生成对话摘要" "向量入库"
 
 ---
 
@@ -202,7 +202,7 @@ sdiff key1 key2
 sadd sign:20250820:user 1001 1002 1003
 
 网站 IP 黑名单
-sadd blacklist:ip "192.168.1.100""192.168.1.101"
+sadd blacklist:ip "192.168.1.100" "192.168.1.101"
 
 查询两位用户的共同好友
 sinter user:friend:1001 user:friend:1002
@@ -299,26 +299,29 @@ import Redis from 'ioredis';
 
 // 创建 Redis 客户端
 const redis = new Redis({
-host: 'localhost',
-port: 6379,
-db: 0,
+  host: 'localhost',
+  port: 6379,
+  db: 0
 });
 
 // 监听连接
 redis.on('connect', () => {
-console.log('✅ ioredis 连接成功（mjs 版）');
+  console.log('✅ ioredis 连接成功（mjs 版）');
 });
 
 // 错误监听
 redis.on('error', (err) => {
-console.error('❌ Redis 连接失败：', err);
+  console.error('❌ Redis 连接失败：', err);
 });
 
 // 执行操作
-asyncfunction runRedisDemo() {
-try {
+async function runRedisDemo() {
+  try {
     // =========================
     // 1. String 字符串
+    // set key value [EX seconds] [PX milliseconds] [NX|XX] (EX: 设置过期时间，NX: 仅当键不存在时设置，XX: 仅当键存在时设置，PX: 设置过期时间，单位为毫秒)
+    // get key
+    // 例子：set lock:order:2001 "locked" ex 10 nx
     // =========================
     await redis.set('name', '张三');
     await redis.set('code', '6666', 'EX', 300); // 5 分钟过期
@@ -326,12 +329,20 @@ try {
 
     // =========================
     // 2. Hash 哈希
+    // hset key field1 value1 [field2 value2 ...]
+    // hget key field
+    // 例子：hset user:1001 name "李四" age 28
     // =========================
     await redis.hset('user:1001', 'name', '李四', 'age', 28);
     console.log('Hash user:', await redis.hgetall('user:1001'));
 
     // =========================
     // 3. List 列表
+    // lpush key value1 [value2 ...] (从左边插入)
+    // rpush key value1 [value2 ...] (从右边插入)
+    // lpop key
+    // rpop key
+    // 例子：lpush task:list "任务1" "任务2"
     // =========================
     await redis.lpush('task:list', '任务1', '任务2');
     await redis.rpush('task:list', '任务3');
@@ -339,18 +350,25 @@ try {
 
     // =========================
     // 4. Set 集合
+    // sadd key member1 [member2 ...]
+    // smembers key (获取集合中的所有成员)
+    // 例子：sadd tag:set "redis" "nest" "node"
     // =========================
     await redis.sadd('tag:set', 'redis', 'nest', 'node');
     console.log('Set:', await redis.smembers('tag:set'));
 
     // =========================
     // 5. ZSet 有序集合
+    // zadd key score1 member1 [score2 member2 ...]
+    // zrange key start stop [WITHSCORES] (获取指定范围的成员)
+    // 例子：zadd score:rank 99 "小明" 95 "小红"
     // =========================
     await redis.zadd('score:rank', 99, '小明', 95, '小红');
     console.log('ZSet 排名:', await redis.zrange('score:rank', 0, -1));
 
     // =========================
     // 6. 分布式锁（标准写法）
+    // set lock:key value [EX seconds] [PX milliseconds] [NX|XX]
     // =========================
     const lockKey = 'lock:order:1001';
     const lockResult = await redis.set(lockKey, 'locked', 'NX', 'EX', 10);
@@ -381,162 +399,92 @@ pnpm install @langchain/langgraph @langchain/openai deepagents dotenv langchain 
 创建 src/agent-with-redis-memory.mjs
 
 ```javascript
-/**
- * 基于 Redis 的 Agent 短期记忆
- *
- * 模式：
- * - invoke 前：从 Redis 读取该会话的 messages
- * - invoke 后：把 agent 返回的 messages 写回 Redis（带 TTL）
- * - 压缩：由 langchain summarizationMiddleware 在 agent 内部完成
- *
- * 前置：docker compose up -d redis
- *
- * 运行：node src/agent-with-redis-memory.mjs
- * 输入 exit / quit / :q 退出；:clear 清空当前会话记忆
- */
-import "dotenv/config";
-import Redis from "ioredis";
-import * as readline from "node:readline/promises";
-import { stdin , stdout } from "node:process";
-import { ChatOpenAI } from "@langchain/openai";
-import {
-  mapChatMessagesToStoredMessages,
-  mapStoredMessagesToChatMessages,
-} from "@langchain/core/messages";
-import { createAgent, HumanMessage, summarizationMiddleware } from "langchain";
+import Redis from 'ioredis';
 
-const REDIS_HOST = process.env.REDIS_HOST ?? "localhost";
-const REDIS_PORT = Number(process.env.REDIS_PORT ?? 6379);
-const REDIS_DB = Number(process.env.REDIS_DB ?? 0);
-const MEMORY_TTL = Number(process.env.MEMORY_TTL_SECONDS ?? 1800);
-const KEY_PREFIX = process.env.MEMORY_KEY_PREFIX ?? "agent:short_memory";
-const SESSION_ID = process.env.MEMORY_SESSION_ID ?? "demo_user_001";
+// 创建 Redis 客户端
+const redis = new Redis({
+  host: 'localhost',
+  port: 6379,
+  db: 0
+});
 
-const summaryPrompt = `你是对话摘要助手。请用中文总结以下对话，包含：
-1. 讨论的主要话题
-2. 用户提到的重要事实（姓名、偏好、日期等，务必保留原文信息）
-3. 继续对话所需的关键上下文
+// 监听连接
+redis.on('connect', () => {
+  console.log('✅ ioredis 连接成功（mjs 版）');
+});
 
-保持简洁，不要编造，不要遗漏用户明确说过的信息。
+// 错误监听
+redis.on('error', (err) => {
+  console.error('❌ Redis 连接失败：', err);
+});
 
-待摘要的对话：
-{messages}
+// 执行操作
+async function runRedisDemo() {
+  try {
+    // =========================
+    // 1. String 字符串
+    // set key value [EX seconds] [PX milliseconds] [NX|XX] (EX: 设置过期时间，NX: 仅当键不存在时设置，XX: 仅当键存在时设置，PX: 设置过期时间，单位为毫秒)
+    // get key
+    // 例子：set lock:order:2001 "locked" ex 10 nx
+    // =========================
+    await redis.set('name', '张三');
+    await redis.set('code', '6666', 'EX', 300); // 5 分钟过期
+    console.log('String name:', await redis.get('name'));
 
-摘要：`;
+    // =========================
+    // 2. Hash 哈希
+    // hset key field1 value1 [field2 value2 ...]
+    // hget key field
+    // 例子：hset user:1001 name "李四" age 28
+    // =========================
+    await redis.hset('user:1001', 'name', '李四', 'age', 28);
+    console.log('Hash user:', await redis.hgetall('user:1001'));
 
-class RedisMessageStore {
-constructor({ redis, keyPrefix, ttlSeconds }) {
-    this.redis = redis;
-    this.keyPrefix = keyPrefix;
-    this.ttlSeconds = ttlSeconds;
-  }
+    // =========================
+    // 3. List 列表
+    // lpush key value1 [value2 ...] (从左边插入)
+    // rpush key value1 [value2 ...] (从右边插入)
+    // lpop key
+    // rpop key
+    // 例子：lpush task:list "任务1" "任务2"
+    // =========================
+    await redis.lpush('task:list', '任务1', '任务2');
+    await redis.rpush('task:list', '任务3');
+    console.log('List:', await redis.lrange('task:list', 0, -1));
 
-  messagesKey(sessionId) {
-    return `${this.keyPrefix}:${sessionId}:messages`;
-  }
+    // =========================
+    // 4. Set 集合
+    // sadd key member1 [member2 ...]
+    // smembers key (获取集合中的所有成员)
+    // 例子：sadd tag:set "redis" "nest" "node"
+    // =========================
+    await redis.sadd('tag:set', 'redis', 'nest', 'node');
+    console.log('Set:', await redis.smembers('tag:set'));
 
-async loadMessages(sessionId) {
-    const raw = await this.redis.get(this.messagesKey(sessionId));
-    if (!raw) return [];
-    return mapStoredMessagesToChatMessages(JSON.parse(raw));
-  }
+    // =========================
+    // 5. ZSet 有序集合
+    // zadd key score1 member1 [score2 member2 ...]
+    // zrange key start stop [WITHSCORES] (获取指定范围的成员)
+    // 例子：zadd score:rank 99 "小明" 95 "小红"
+    // =========================
+    await redis.zadd('score:rank', 99, '小明', 95, '小红');
+    console.log('ZSet 排名:', await redis.zrange('score:rank', 0, -1));
 
-async saveMessages(sessionId, messages) {
-    const payload = JSON.stringify(mapChatMessagesToStoredMessages(messages));
-    await this.redis.set(this.messagesKey(sessionId), payload, "EX", this.ttlSeconds);
-  }
+    // =========================
+    // 6. 分布式锁（标准写法）
+    // set lock:key value [EX seconds] [PX milliseconds] [NX|XX]
+    // =========================
+    const lockKey = 'lock:order:1001';
+    const lockResult = await redis.set(lockKey, 'locked', 'NX', 'EX', 10);
+    console.log('分布式锁:', lockResult ? '加锁成功' : '加锁失败');
 
-async clear(sessionId) {
-    await this.redis.del(this.messagesKey(sessionId));
-  }
-
-async ttl(sessionId) {
-    returnthis.redis.ttl(this.messagesKey(sessionId));
+  } catch (err) {
+    console.error('执行异常：', err);
   }
 }
 
-asyncfunction invokeWithMemory(agent, store, sessionId, userText) {
-const history = await store.loadMessages(sessionId);
-console.log(`  ↳ 从 Redis 加载 ${history.length} 条历史`);
-
-const result = await agent.invoke(
-    { messages: [...history, new HumanMessage(userText)] },
-    { recursionLimit: 30 },
-  );
-
-await store.saveMessages(sessionId, result.messages);
-const ttl = await store.ttl(sessionId);
-console.log(`  ↳ 写回 Redis ${result.messages.length} 条 (TTL ${ttl}s)`);
-
-return result;
-}
-
-const redis = new Redis({ host: REDIS_HOST, port: REDIS_PORT, db: REDIS_DB });
-
-redis.on("connect", () => console.log("✅ Redis 已连接"));
-redis.on("error", (err) => console.error("❌ Redis 错误:", err.message));
-
-const store = new RedisMessageStore({
-  redis,
-keyPrefix: KEY_PREFIX,
-ttlSeconds: MEMORY_TTL,
-});
-
-const model = new ChatOpenAI({
-model: process.env.MODEL_NAME,
-apiKey: process.env.OPENAI_API_KEY,
-configuration: { baseURL: process.env.OPENAI_BASE_URL },
-temperature: 0,
-});
-
-const agent = createAgent({
-  model,
-tools: [],
-systemPrompt:
-    "你是会话助手。记住用户提到的关键事实，中文简短回答。若消息中有对话摘要，请据此继续对话。",
-middleware: [
-    summarizationMiddleware({
-      model,
-      summaryPrompt,
-      trigger: { messages: 8 },
-      keep: { messages: 4 },
-    }),
-  ],
-});
-
-console.log("输入 exit / quit / :q 退出，:clear 清空记忆\n");
-
-const rl = readline.createInterface({ input: stdin, output: stdout });
-let prevCount = (await store.loadMessages(SESSION_ID)).length;
-
-try {
-while (true) {
-    const userText = (await rl.question("你: ")).trim();
-    if (!userText) continue;
-
-    if (["exit", "quit", ":q"].includes(userText.toLowerCase())) break;
-
-    if (userText === ":clear") {
-      await store.clear(SESSION_ID);
-      prevCount = 0;
-      console.log("已清空当前会话记忆\n");
-      continue;
-    }
-
-    const { messages } = await invokeWithMemory(agent, store, SESSION_ID, userText);
-    console.log("\n助手:", messages.at(-1)?.content);
-    console.log(`当前消息数: ${messages.length}`);
-    if (messages.length < prevCount + 2) {
-      console.log("  ⚡ 已触发压缩");
-    }
-    prevCount = messages.length;
-    console.log();
-  }
-} finally {
-  rl.close();
-}
-
-await redis.quit();
+// 运行
+runRedisDemo();
 ```
 
 用到的环境变量在 .env 里配置：
@@ -555,6 +503,7 @@ MEMORY_TTL_SECONDS=1800
 
 这样我们就基于 redis 实现了短期记忆的存储，具体的摘要 + 截断的压缩逻辑是用的 deepagents 的。
 代码上传了课程仓库： https://github.com/QuarkGluonPlasma/ai-agent-course-code
+
 ## 总结
 Agent 基本都是用 Redis 做短期记忆的存储，用 PostgreSQL 做历史消息、长期记忆存储。
 我们学了 Redis 的 7 种常用数据类型 string、hash、list、set、zset(有序集合）、bitmap（位图）、geo（地理位置)
