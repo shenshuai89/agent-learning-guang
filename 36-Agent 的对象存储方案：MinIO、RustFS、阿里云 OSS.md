@@ -147,7 +147,7 @@ authorizationV4: true,
 bucket: process.env.OSS_BUCKET,
 });
 
-asyncfunction putStream () {
+async function putStream () {
 try {
     // 使用chunked encoding。使用putStream接口时，SDK默认会发起一个chunked encoding的HTTP PUT请求。
     let stream = fs.createReadStream('./zao.png');
@@ -181,27 +181,20 @@ OSS_BUCKET=
 创建 docker-compose.yml
 
 ```javascript
-version: "3.8"
-
-services:
-minio:
-    image:minio/minio:RELEASE.2025-04-22T22-12-26Z
-    container_name:minio-server
-    restart:always
+vservices:
+  minio:
+    image: milvusdb/minio:RELEASE.2024-12-18T13-15-44Z
+    container_name: minio-server
+    restart: always
     ports:
-      # S3 对象存储API端口（程序对接用）
-      -"9000:9000"
-      # Web图形控制台端口（浏览器访问UI）
-      -"9001:9001"
+      - "9000:9000"
+      - "9001:9001"
     environment:
-      # 登录控制台、S3接口的账号（至少3位）
-      MINIO_ROOT_USER:admin
-      # 登录密码（至少8位，数字+字母）
-      MINIO_ROOT_PASSWORD:Admin@123456
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: Admin@123456
     volumes:
-      # 持久化数据到本地 ./minio-data 文件夹
-      -./minio-data:/data
-    command:server/data--console-address":9001"
+      - ./volumes/minio-data:/data
+    command: server /data --console-address ":9001"
 ```
 
 跑一下：
@@ -230,7 +223,7 @@ accessKey: process.env.MINIO_ACCESS_KEY,
 secretKey: process.env.MINIO_SECRET_KEY,
 })
 
-asyncfunction putStream() {
+async function putStream() {
     try {
         const stream = fs.createReadStream('./zao.png');
         const result = await minioClient.putObject('aaa', 'ccc/ddd/hello.png', stream);
@@ -312,7 +305,7 @@ region: 'aaa'// 本地私有存储随便填，不影响
  * @param {ReadableStream} stream fs可读流
  * @param {string} contentType 文件类型（图片/pdf等）
  */
-asyncfunction putStream(objectKey, stream, contentType = 'image/png') {
+async function putStream(objectKey, stream, contentType = 'image/png') {
 try {
     const uploadCmd = new PutObjectCommand({
       Bucket: 'hello',
@@ -328,7 +321,7 @@ try {
   }
 }
 
-asyncfunction main() {
+async function main() {
 const stream = fs.createReadStream('./zao.png');
 await putStream('aaa/bbb/first.png', stream, 'image/png');
 }

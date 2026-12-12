@@ -1,0 +1,14 @@
+services:
+  minio:
+    image: milvusdb/minio:RELEASE.2024-12-18T13-15-44Z
+    container_name: minio-server
+    restart: always
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: Admin@123456
+    volumes:
+      - ./volumes/minio-data:/data
+    command: server /data --console-address ":9001"

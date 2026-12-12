@@ -1,0 +1,19 @@
+services:
+  rustfs:
+    image: rustfs/rustfs:latest
+    container_name: rustfs-server
+    restart: always
+    ports:
+      - "9000:9000"    # S3 API 端口
+      - "9001:9001"    # Web控制台端口
+    environment:
+      TZ: Asia/Shanghai
+      # S3/后台登录账号密钥
+      RUSTFS_ACCESS_KEY: admin
+      RUSTFS_SECRET_KEY: Admin@123456
+      # 开启Web管理控制台
+      RUSTFS_CONSOLE_ENABLE: "true"
+    volumes:
+      - ./volumes/rustfs-data:/data
+      - ./volumes/rustfs-logs:/logs
+    command: server /data
