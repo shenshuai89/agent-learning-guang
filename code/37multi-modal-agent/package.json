@@ -1,0 +1,19 @@
+{
+  "name": "37multi-modal-agent",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@langchain/core": "^1.5.5",
+    "@langchain/openai": "^1.8.8",
+    "ali-oss": "^6.23.0",
+    "dashscope-sdk-official": "^1.28.0",
+    "dotenv": "^18.0.10"
+  }
+}
