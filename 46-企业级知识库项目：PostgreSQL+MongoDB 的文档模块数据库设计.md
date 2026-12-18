@@ -204,30 +204,30 @@ Mongo 专门放长文本，不会拖累列表查询性能
 
 ```
 -- 文档元数据表
-CREATETABLEIFNOTEXISTS kh_document (
-    idBIGINT PRIMARY KEY,
-    title VARCHARNOTNULL,
-    content_id VARCHARNOTNULLUNIQUE,
+CREATE TABLE IF NOT EXISTS kh_document (
+    id BIGINT PRIMARY KEY,
+    title VARCHAR NOT NULL,
+    content_id VARCHAR NOT NULL UNIQUE,
     summary VARCHAR,
     category_id BIGINT,
     team_id BIGINT,
     author_id BIGINT,
     cover_image VARCHAR,
     tags VARCHAR,
-    statusSMALLINTNOTNULLDEFAULT0,
+    status SMALLINT NOT NULL DEFAULT 0,
     remark VARCHAR,
-    view_count INTNOTNULLDEFAULT0,
-    like_count INTNOTNULLDEFAULT0,
-    comment_count INTNOTNULLDEFAULT0,
-    favourite_count INTNOTNULLDEFAULT0,
-    word_count INTNOTNULLDEFAULT0,
+    view_count INT NOT NULL DEFAULT 0,
+    like_count INT NOT NULL DEFAULT 0,
+    comment_count INT NOT NULL DEFAULT 0,
+    favourite_count INT NOT NULL DEFAULT 0,
+    word_count INT NOT NULL DEFAULT 0,
     publish_time TIMESTAMP,
-    is_public BOOLEANNOTNULLDEFAULTfalse,
-    created_at TIMESTAMPNOTNULLDEFAULTNOW(),
-    updated_at TIMESTAMPNOTNULLDEFAULTNOW(),
+    is_public BOOLEAN NOT NULL DEFAULT false,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
     create_by BIGINT,
     update_by BIGINT,
-    deleted BOOLEANNOTNULLDEFAULTfalse
+    deleted BOOLEAN NOT NULL DEFAULT false
 );
 ```
 
